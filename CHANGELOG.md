@@ -315,3 +315,4 @@
     - Add missing zeroing of variables.
     - Optimize imports.
     - Minor comment fixes.
+- Cleanup minor formatting for `README.md`.
