@@ -1,6 +1,6 @@
 /*******************************************************************************
  * @file can.c
- * @brief General STM32L432KC driver abstracting STM32 HAL: CAN.
+ * @brief General driver abstracting STM32 HAL: CAN.
  *******************************************************************************
  */
 
@@ -8,10 +8,7 @@
 
 #include "can.h"
 #include "configuration.h"
-#include "rtc.h"
-#include "ublox_hal_uart.h"
 #include "uid_hash48.h"
-#include "ws2812b_hal_pwm.h"
 #include <stdint.h>
 #include <string.h>
 
@@ -58,18 +55,31 @@ can_node_id_t can_node_id = DEFAULT_CAN_NODE_ID;
  * @param data Pointer to the raw data of the CAN message.
  */
 static void process_can_message(CAN_RxHeaderTypeDef *header, uint8_t *data) {
+  if (header->IDE == CAN_ID_EXT) { // Return on extended CAN IDs.
+    // can_fault(); // TODO: IMPLEMENT.
+    return;
+  }
+  if (header->RTR == CAN_RTR_REMOTE) { // Return on remote frames.
+    // can_fault(); // TODO: IMPLEMENT.
+    return;
+  }
+
   // CAN ID allocatee callbacks. Run in both allocation modes: a node holding a
   // fixed Node ID still answers DISCOVER so the allocator reserves that ID
   // rather than handing it to another node. The assignment callback is a no-op
   // for CAN_ALLOC_MODE_NOT_REASSIGNABLE (rejected inside the allocatee).
   // TODO: Overhead here, reduce via control flag or extended state variable?
-  const can_header_t l_header = {
-      header->StdId, header->ExtId, 0, header->DLC, header->RTR,
+  can_header_t simple_header = {
+      .standard_id = header->StdId,
+      .extended_id = header->ExtId,
+      .ide = header->IDE,
+      .dlc = header->DLC,
+      .rtr = header->RTR,
   };
-  can_rx_can_id_allocatee_discovery(&l_header, data);
-  can_rx_can_id_allocatee_assignment(&l_header, data);
+  can_rx_can_id_allocatee_discovery(&simple_header, data);
+  can_rx_can_id_allocatee_assignment(&simple_header, data);
 
-  // CAN PWM Node DBC written callbacks.
+  // Execute DBC specified callbacks.
   for (int i = 0; i < MOMENTUM_CAN_DBC_IDX_COUNT; i++) {
     // Check if the message ID matches.
     if ((header->StdId & mod_dbc_messages[i].id_mask) ==
@@ -83,9 +93,7 @@ static void process_can_message(CAN_RxHeaderTypeDef *header, uint8_t *data) {
         // TODO: Use of function pointers as CAN Rx and Tx handlers need to be
         //  fully evaluated.
         if (mod_dbc_messages[i].rx_handler) {
-          can_header_t reduced_header = {header->StdId, header->ExtId,
-                                         header->IDE, header->DLC, header->RTR};
-          mod_dbc_messages[i].rx_handler(&reduced_header, data);
+          mod_dbc_messages[i].rx_handler(&simple_header, data);
         }
       } else {
         // Handle ID/DLC mismatch fault.
@@ -96,64 +104,11 @@ static void process_can_message(CAN_RxHeaderTypeDef *header, uint8_t *data) {
   }
 }
 
-static void can_rx_datetime_get(can_header_t *header, uint8_t *data) {
-  RTC_DateTypeDef sDate = {0};
-  RTC_TimeTypeDef sTime = {0};
-
-  // NOTE: Time must be read before date on STM32 HAL to unlock the shadow
-  // registers correctly - reading date first can latch stale values.
-  HAL_RTC_GetTime(&hrtc, &sTime, RTC_FORMAT_BIN);
-  HAL_RTC_GetDate(&hrtc, &sDate, RTC_FORMAT_BIN);
-
-  const can_message_t *msg =
-      &mod_dbc_messages[MOMENTUM_CAN_DBC_IDX_DATETIME_RESPONSE];
-  const uint32_t values[] = {
-      sDate.Year,  sDate.Month,   sDate.Date,    sDate.WeekDay,
-      sTime.Hours, sTime.Minutes, sTime.Seconds,
-  };
-
-  can_send_message_raw32(&HCAN, msg, values);
-}
-
-static void can_rx_gnss_utc_get(can_header_t *header, uint8_t *data) {
-  const can_message_t *msg =
-      &mod_dbc_messages[MOMENTUM_CAN_DBC_IDX_GNSS_UTC_RESPONSE];
-  const uint32_t values[] = {
-      gnss_data.year, gnss_data.month,  gnss_data.day,
-      gnss_data.hour, gnss_data.minute, gnss_data.second,
-  };
-
-  can_send_message_raw32(&HCAN, msg, values);
-}
-
-static void can_rx_rgb_led_set(can_header_t *header, uint8_t *data) {
-  const can_message_t *msg =
-      &mod_dbc_messages[MOMENTUM_CAN_DBC_IDX_RGB_LED_SET];
-  const uint8_t r = (uint8_t)decode_signal(&msg->signals[0], data);
-  const uint8_t g = (uint8_t)decode_signal(&msg->signals[1], data);
-  const uint8_t b = (uint8_t)decode_signal(&msg->signals[2], data);
-  ws2812b_set_colour(0, r, g, b);
-  ws2812b_update();
-}
-
-static void can_rx_version_get(can_header_t *header, uint8_t *data) {
-  const can_message_t *msg =
-      &mod_dbc_messages[MOMENTUM_CAN_DBC_IDX_VERSION_RESPONSE];
-  const uint32_t values[] = {
-      MOMENTUM_VERSION_MAJOR,
-      MOMENTUM_VERSION_MINOR,
-      MOMENTUM_VERSION_PATCH,
-      MOMENTUM_VERSION_IDENTIFIER,
-  };
-
-  can_send_message_raw32(&HCAN, msg, values);
-}
-
 /** User implementations into STM32 HAL (overwrite weak HAL functions). *******/
 
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {
   CAN_RxHeaderTypeDef rx_header;
-  uint8_t rx_data[8];
+  uint8_t rx_data[8] = {0};
 
   // Receive the CAN message.
   if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rx_header, rx_data) == HAL_OK) {
@@ -164,7 +119,7 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {
 
 void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan) {
   CAN_RxHeaderTypeDef rx_header;
-  uint8_t rx_data[8];
+  uint8_t rx_data[8] = {0};
 
   // Receive the CAN message.
   if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO1, &rx_header, rx_data) == HAL_OK) {
@@ -222,10 +177,6 @@ void can_init(void) {
 
   // Enable interrupts.
   HAL_CAN_ActivateNotification(&hcan1, CAN_IT_RX_FIFO0_MSG_PENDING);
-
-  // Setup CAN general members on the transmit header.
-  tx_header.IDE = CAN_ID_STD;
-  // Remaining members (DLC and StdId) are configured per message on transmit.
 }
 
 void can_db_init(void) {
@@ -233,15 +184,7 @@ void can_db_init(void) {
   memcpy(mod_dbc_messages, dbc_messages,
          MOMENTUM_CAN_DBC_IDX_COUNT * sizeof(dbc_messages[0]));
 
-  // Custom overrides.
-  mod_dbc_messages[MOMENTUM_CAN_DBC_IDX_DATETIME_GET].rx_handler =
-      (can_rx_handler_t)can_rx_datetime_get;
-  mod_dbc_messages[MOMENTUM_CAN_DBC_IDX_GNSS_UTC_GET].rx_handler =
-      (can_rx_handler_t)can_rx_gnss_utc_get;
-  mod_dbc_messages[MOMENTUM_CAN_DBC_IDX_RGB_LED_SET].rx_handler =
-      (can_rx_handler_t)can_rx_rgb_led_set;
-  mod_dbc_messages[MOMENTUM_CAN_DBC_IDX_VERSION_GET].rx_handler =
-      (can_rx_handler_t)can_rx_version_get;
+  can_handlers_register();
 
   // Apply the pre-compile time Node ID. The DBC is authored against the
   // unassigned ID, so this is only needed when configured otherwise. Allocation
@@ -255,6 +198,11 @@ HAL_StatusTypeDef can_send_message_raw32(CAN_HandleTypeDef *h_can_x,
                                          const can_message_t *msg,
                                          const uint32_t signal_values[]) {
   uint8_t data[8] = {0};
+
+  // Enforce CAN classic.
+  if (msg->dlc > 8) {
+    return HAL_ERROR;
+  }
 
   // Derive mux value from the selector's slot, if the message is muxed.
   uint32_t mux_value = 0;
@@ -275,6 +223,7 @@ HAL_StatusTypeDef can_send_message_raw32(CAN_HandleTypeDef *h_can_x,
   // Prepare and submit the CAN transmit header atomically. tx_header and
   // tx_mailbox are shared statics, so interrupts are disabled here to prevent
   // a race between ISR and main-loop senders.
+  const uint32_t primask = __get_PRIMASK();
   __disable_irq();
   tx_header.StdId = msg->message_id;
   tx_header.IDE = CAN_ID_STD;
@@ -283,14 +232,20 @@ HAL_StatusTypeDef can_send_message_raw32(CAN_HandleTypeDef *h_can_x,
 
   const HAL_StatusTypeDef status =
       HAL_CAN_AddTxMessage(h_can_x, &tx_header, data, &tx_mailbox);
-  __enable_irq();
+  __set_PRIMASK(primask);
 
   return status;
 }
 
 bool can_tx_direct(const can_message_t *msg, const uint8_t data[8]) {
+  // Enforce CAN classic.
+  if (msg->dlc > 8) {
+    return false;
+  }
+
   // Prepare and submit the CAN transmit header atomically. See
   // can_send_message_raw32() for why this must not be interrupted.
+  const uint32_t primask = __get_PRIMASK();
   __disable_irq();
   tx_header.StdId = msg->message_id;
   tx_header.IDE = CAN_ID_STD;
@@ -299,7 +254,7 @@ bool can_tx_direct(const can_message_t *msg, const uint8_t data[8]) {
 
   const HAL_StatusTypeDef status =
       HAL_CAN_AddTxMessage(&HCAN, &tx_header, data, &tx_mailbox);
-  __enable_irq();
+  __set_PRIMASK(primask);
 
   if (status == HAL_OK) {
     return true;

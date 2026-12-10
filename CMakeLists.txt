@@ -66,6 +66,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
         Core/Src/bno085_runner.c
         Core/Src/callbacks.c
         Core/Src/can.c
+        Core/Src/can_handlers.c
         Core/Src/comm.c
         Core/Src/init.c
         Core/Src/mcu_temp_hal_adc.c
