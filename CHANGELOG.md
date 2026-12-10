@@ -306,7 +306,7 @@
 ## [v0.6.3 (TBD)](https://github.com/scalpelspace/momentum/releases/tag/v0.6.3)
 
 - Swap to templated CAN HAL implementation and split product specific handler
-  functions to `can_handlers.c`.
+  functions to `can_handlers.c`/`.h`.
     - Add a return on extended CAN IDs and remote frames during processing.
     - Move from unconditional interrupt enablement to a save and restore the
       previous state strategy.
