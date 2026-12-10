@@ -316,3 +316,5 @@
     - Optimize imports.
     - Minor comment fixes.
 - Cleanup minor formatting for `README.md`.
+- Update `momentum_driver` to tagged version v0.6.0.
+  - Propagate `can_driver` changes to enforce `const` on `can_rx_handler_t`s.

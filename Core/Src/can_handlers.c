@@ -14,7 +14,8 @@
 
 /** Private functions. ********************************************************/
 
-static void can_rx_datetime_get(can_header_t *header, uint8_t *data) {
+static void can_rx_datetime_get(const can_header_t *header,
+                                const uint8_t *data) {
   RTC_DateTypeDef sDate = {0};
   RTC_TimeTypeDef sTime = {0};
 
@@ -33,7 +34,8 @@ static void can_rx_datetime_get(can_header_t *header, uint8_t *data) {
   can_send_message_raw32(&HCAN, msg, values);
 }
 
-static void can_rx_gnss_utc_get(can_header_t *header, uint8_t *data) {
+static void can_rx_gnss_utc_get(const can_header_t *header,
+                                const uint8_t *data) {
   const can_message_t *msg =
       &mod_dbc_messages[MOMENTUM_CAN_DBC_IDX_GNSS_UTC_RESPONSE];
   const uint32_t values[] = {
@@ -44,7 +46,8 @@ static void can_rx_gnss_utc_get(can_header_t *header, uint8_t *data) {
   can_send_message_raw32(&HCAN, msg, values);
 }
 
-static void can_rx_rgb_led_set(can_header_t *header, uint8_t *data) {
+static void can_rx_rgb_led_set(const can_header_t *header,
+                               const uint8_t *data) {
   const can_message_t *msg =
       &mod_dbc_messages[MOMENTUM_CAN_DBC_IDX_RGB_LED_SET];
   const uint8_t r = (uint8_t)decode_signal(&msg->signals[0], data);
@@ -54,7 +57,8 @@ static void can_rx_rgb_led_set(can_header_t *header, uint8_t *data) {
   ws2812b_update();
 }
 
-static void can_rx_version_get(can_header_t *header, uint8_t *data) {
+static void can_rx_version_get(const can_header_t *header,
+                               const uint8_t *data) {
   const can_message_t *msg =
       &mod_dbc_messages[MOMENTUM_CAN_DBC_IDX_VERSION_RESPONSE];
   const uint32_t values[] = {
