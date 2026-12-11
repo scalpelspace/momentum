@@ -104,6 +104,25 @@ static void process_can_message(CAN_RxHeaderTypeDef *header, uint8_t *data) {
   }
 }
 
+/**
+ * @brief Adopt a Node ID, patching every DBC message ID to match.
+ *
+ * Shared by both assignment paths: the pre-compile time ID applied in
+ * can_db_init() and the runtime ID delivered by the allocatee.
+ *
+ * @param node_id Node ID to adopt, must be in range [0, 30].
+ */
+static void can_apply_node_id(const can_node_id_t node_id) {
+  can_node_id = node_id; // Update CAN node ID.
+
+  // Patch all DBC message IDs with the node_id.
+  for (int i = 0; i < MOMENTUM_CAN_DBC_IDX_COUNT; i++) {
+    can_message_id_t msg_id;
+    can_id_unpack(mod_dbc_messages[i].message_id, &msg_id, NULL);
+    can_id_pack(msg_id, node_id, (can_id_t *)&mod_dbc_messages[i].message_id);
+  }
+}
+
 /** User implementations into STM32 HAL (overwrite weak HAL functions). *******/
 
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {
@@ -125,25 +144,6 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan) {
   if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO1, &rx_header, rx_data) == HAL_OK) {
     // Process the received message.
     process_can_message(&rx_header, rx_data);
-  }
-}
-
-/**
- * @brief Adopt a Node ID, patching every DBC message ID to match.
- *
- * Shared by both assignment paths: the pre-compile time ID applied in
- * can_db_init() and the runtime ID delivered by the allocatee.
- *
- * @param node_id Node ID to adopt, must be in range [0, 30].
- */
-static void can_apply_node_id(const can_node_id_t node_id) {
-  can_node_id = node_id; // Update CAN node ID.
-
-  // Patch all DBC message IDs with the node_id.
-  for (int i = 0; i < MOMENTUM_CAN_DBC_IDX_COUNT; i++) {
-    can_message_id_t msg_id;
-    can_id_unpack(mod_dbc_messages[i].message_id, &msg_id, NULL);
-    can_id_pack(msg_id, node_id, (can_id_t *)&mod_dbc_messages[i].message_id);
   }
 }
 
