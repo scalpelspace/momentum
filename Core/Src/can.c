@@ -54,7 +54,8 @@ can_node_id_t can_node_id = DEFAULT_CAN_NODE_ID;
  * @param header Pointer to the CAN RX header.
  * @param data Pointer to the raw data of the CAN message.
  */
-static void process_can_message(CAN_RxHeaderTypeDef *header, uint8_t *data) {
+static void process_can_message(const CAN_RxHeaderTypeDef *header,
+                                const uint8_t *data) {
   if (header->IDE == CAN_ID_EXT) { // Return on extended CAN IDs.
     // can_fault(); // TODO: IMPLEMENT.
     return;
@@ -69,12 +70,12 @@ static void process_can_message(CAN_RxHeaderTypeDef *header, uint8_t *data) {
   // rather than handing it to another node. The assignment callback is a no-op
   // for CAN_ALLOC_MODE_NOT_REASSIGNABLE (rejected inside the allocatee).
   // TODO: Overhead here, reduce via control flag or extended state variable?
-  can_header_t simple_header = {
+  const can_header_t simple_header = {
       .standard_id = header->StdId,
-      .extended_id = header->ExtId,
-      .ide = header->IDE,
+      .extended_id = 0u,
+      .ide = 0u,
       .dlc = header->DLC,
-      .rtr = header->RTR,
+      .rtr = 0u,
   };
   can_rx_can_id_allocatee_discovery(&simple_header, data);
   can_rx_can_id_allocatee_assignment(&simple_header, data);
@@ -152,7 +153,6 @@ void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan) {
 void can_init(void) {
   // Configure CAN bus filters.
   CAN_FilterTypeDef can_filter_config;
-
   can_filter_config.FilterActivation = CAN_FILTER_ENABLE; // Enable the filter.
   can_filter_config.FilterBank = 0; // Assign filter to bank 0.
   can_filter_config.FilterFIFOAssignment = CAN_FILTER_FIFO0; // Use FIFO0.
@@ -169,14 +169,14 @@ void can_init(void) {
   // Filter bank config for single CAN setup.
   can_filter_config.SlaveStartFilterBank = 14;
 
-  // Apply filter settings to CAN1.
-  HAL_CAN_ConfigFilter(&hcan1, &can_filter_config);
+  // Apply filter settings to CAN.
+  HAL_CAN_ConfigFilter(&HCAN, &can_filter_config);
 
-  // Start CAN1.
-  HAL_CAN_Start(&hcan1);
+  // Start CAN.
+  HAL_CAN_Start(&HCAN);
 
   // Enable interrupts.
-  HAL_CAN_ActivateNotification(&hcan1, CAN_IT_RX_FIFO0_MSG_PENDING);
+  HAL_CAN_ActivateNotification(&HCAN, CAN_IT_RX_FIFO0_MSG_PENDING);
 }
 
 void can_db_init(void) {
