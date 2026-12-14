@@ -29,7 +29,7 @@
     * [v0.6.0 (2026-09-01)](#v060--2026-09-01-)
     * [v0.6.1 (2026-09-06)](#v061--2026-09-06-)
     * [v0.6.2 (2026-10-20)](#v062--2026-10-20-)
-    * [v0.6.3 (TBD)](#v063--tbd-)
+    * [v0.6.3 (2026-12-13)](#v063--2026-12-13-)
 <!-- TOC -->
 
 </details>
@@ -303,7 +303,7 @@
 
 ---
 
-## [v0.6.3 (TBD)](https://github.com/scalpelspace/momentum/releases/tag/v0.6.3)
+## [v0.6.3 (2026-12-13)](https://github.com/scalpelspace/momentum/releases/tag/v0.6.3)
 
 - Swap to templated CAN HAL implementation and split product specific handler
   functions to `can_handlers.c`/`.h`.
