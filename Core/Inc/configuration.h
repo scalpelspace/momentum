@@ -14,8 +14,8 @@
 
 // Software version: `MAJOR.MINOR.PATCH-IDENTIFIER`.
 #define MOMENTUM_VERSION_MAJOR (0u)     // uint8_t number.
-#define MOMENTUM_VERSION_MINOR (6u)     // uint8_t number.
-#define MOMENTUM_VERSION_PATCH (3u)     // uint8_t number.
+#define MOMENTUM_VERSION_MINOR (7u)     // uint8_t number.
+#define MOMENTUM_VERSION_PATCH (0u)     // uint8_t number.
 #define MOMENTUM_VERSION_IDENTIFIER 'p' // ASCII character.
 
 // CAN ID standard.

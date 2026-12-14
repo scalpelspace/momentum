@@ -30,6 +30,7 @@
     * [v0.6.1 (2026-09-06)](#v061--2026-09-06-)
     * [v0.6.2 (2026-10-20)](#v062--2026-10-20-)
     * [v0.6.3 (2026-12-13)](#v063--2026-12-13-)
+    * [v0.7.0 (TBD)](#v070--tbd-)
 <!-- TOC -->
 
 </details>
@@ -318,3 +319,10 @@
 - Cleanup minor formatting for `README.md`.
 - Update `momentum_driver` to tagged version v0.6.0.
   - Propagate `can_driver` changes to enforce `const` on `can_rx_handler_t`s.
+
+---
+
+## [v0.7.0 (TBD)](https://github.com/scalpelspace/momentum/releases/tag/v0.7.0)
+
+- Update `arm_gcc_build.yaml` workflow file to name firmware files by commit hash
+  and attach versioned firmware files to releases.
