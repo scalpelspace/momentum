@@ -676,13 +676,18 @@ $$f_{PWM} = \frac{f_{TIM}}{ \left (ARR + 1 \right) \times \left (PSC + 1 \right)
 - $ARR = 25 - 1$
     - Counter period, aka Auto Reload Register (ARR) of 25 is used to simplify
       the translation of duty cycle percentages.
-- $f_{PWM} = 800 \space \mathrm{kHz}$
-    - As specified by the WS2812B datasheet, the target data transfer time
-      period is 1.25 us, or $1.25 \times 10 ^{-6} \space \mathrm{s}$.
-    - Calculating for required PWM frequency:
-        - $f_{PWM} = \frac{1}{1.25 \times 10 ^{-6} \space \mathrm{s}} = 800 \space \mathrm{kHz}$
+- $PSC = 3 - 1$
+    - Prescaler, giving a timer tick of
+      $3 \div 80 \space \mathrm{MHz} = 37.5 \space \mathrm{ns}$.
 
-Thus, the prescaler, $PSC = 3.17 - 1$.
+Thus:
+
+$$f_{PWM} = \frac{80 \space \mathrm{MHz}}{25 \times 3} \approx 1.067 \space \mathrm{MHz}$$
+
+$$T = \frac{1}{f_{PWM}} = 0.9375 \space \mathrm{\mu s}$$
+
+The WS2812B datasheet specifies a nominal data transfer time period of 1.25 us
+(800 kHz) +-600 ns, which the 0.9375 us period falls within.
 
 ### 8.3 Direct Memory Access (DMA)
 
@@ -741,21 +746,31 @@ $$Value = \frac{PW}{T} \times 25$$
 
 - $D$ = Duty cycle percentage, required calculation.
 - $PW$ = Pulse width (active time), as defined by the datasheet.
-- $T$ = Total signal time period, 1.25 us, as defined by the datasheet.
+- $T$ = Total signal time period, nominally 1.25 us as defined by the
+  datasheet.
 - $Value$ = Actual digital value to send representing the required duty cycle
   percentage.
 
-| Operation | $PW$   | Margin   | $D$ | Value |
-|-----------|--------|----------|-----|-------|
-| 0 code    | 0.4 us | +-150 ns | 32% | 8     |
-| 1 code    | 0.8 us | +-150 ns | 64% | 16    |
+The values are derived from the nominal datasheet period of 1.25 us. With the
+actual timer period of 0.9375 us (see
+[8.2.1 Timer Calculations](#821-timer-calculations)), each value step is 37.5
+ns, so the actual pulse width is $Value \times 37.5 \space \mathrm{ns}$:
+
+| Operation | $PW$   | Margin   | $D$ | Value | Actual $PW$ |
+|-----------|--------|----------|-----|-------|-------------|
+| 0 code    | 0.4 us | +-150 ns | 32% | 8     | 0.3 us      |
+| 1 code    | 0.8 us | +-150 ns | 64% | 16    | 0.6 us      |
 
 #### 8.5.2 Reset Code Time Periods Calculation
 
-The datasheet requires a low signal of > 50 us. Thus, the minimum number of full
-(low) cycles is given by:
+The datasheet requires a low signal of > 50 us. 40 full (low) cycles are used,
+derived from the nominal datasheet period:
 
 $$50 \space \mathrm{\mu s} \div 1.25 \space \mathrm{\mu s} = 40$$
+
+With the actual timer period this is:
+
+$$40 \times 0.9375 \space \mathrm{\mu s} = 37.5 \space \mathrm{\mu s}$$
 
 ---
 

@@ -326,3 +326,4 @@
 
 - Update `arm_gcc_build.yaml` workflow file to name firmware files by commit hash
   and attach versioned firmware files to releases.
+- Cleanup comments.

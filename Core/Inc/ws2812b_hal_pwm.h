@@ -29,11 +29,12 @@ extern TIM_HandleTypeDef htim1;
 
 #define LED_COUNT 1
 
-// Based on 80 MHz peripheral clock at 25-1 prescaler and 25-1 ARR with time
-// period of 1.25 us. See README.md calculations.
-#define WS2812B_LO_VAL_DUTY 8      // 0.4 us.
-#define WS2812B_HI_VAL_DUTY 16     // 0.8 us.
-#define WS2812B_RST_VAL_PERIODS 40 // 50 us.
+// Based on 80 MHz peripheral clock at 3-1 prescaler and 25-1 ARR:
+// 80 MHz / (3 * 25) = ~1.067 MHz, 0.9375 us bit period (37.5 ns per tick).
+// See README.md calculations.
+#define WS2812B_LO_VAL_DUTY 8      // 0.3 us.
+#define WS2812B_HI_VAL_DUTY 16     // 0.6 us.
+#define WS2812B_RST_VAL_PERIODS 40 // 37.5 us.
 #define WS2812B_BITS_PER_LED 24    // (8 * 3 = 24) 1 byte per R, G and B value.
 
 #define WS2812B_DMA_BUF_LEN                                                    \
