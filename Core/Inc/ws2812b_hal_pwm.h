@@ -53,14 +53,17 @@ extern TIM_HandleTypeDef htim1;
  * green, and blue color channels individually, while the `data` field provides
  * a way to handle the entire 24-bit color value as a single unit.
  *
- * The bit order in the `data` field is:
- * - G7, G6, ..., G0 (Green channel, most to least significant bit).
- * - R7, R6, ..., R0 (Red channel, most to least significant bit).
- * - B7, B6, ..., B0 (Blue channel, most to least significant bit).
+ * The byte layout of the `data` field (little-endian) is `0x00BBRRGG`:
+ * - Bits [7:0]: G (Green channel).
+ * - Bits [15:8]: R (Red channel).
+ * - Bits [23:16]: B (Blue channel).
+ *
+ * Each channel is sent to the WS2812B most to least significant bit, in the
+ * order G7..G0, R7..R0, B7..B0.
  *
  * Usage example:
  * @code
- * WS2812B_LED_DATA_RGB led;
+ * ws2812b_led_data_t led;
  *
  * // Set individual color components.
  * led.colour.r = 255; // Max red intensity.
@@ -68,7 +71,7 @@ extern TIM_HandleTypeDef htim1;
  * led.colour.b = 64;  // Quarter blue intensity.
  *
  * // Alternatively, set the entire color using the data field.
- * led.data = 0xFF8040; // RGB color: (255, 128, 64).
+ * led.data = 0x40FF80; // 0x00BBRRGG, RGB color: (255, 128, 64).
  * @endcode
  */
 typedef union {
@@ -108,10 +111,10 @@ HAL_StatusTypeDef ws2812b_init(void);
  * Example Usage:
  * @code
  * // Set the first LED to bright red.
- * WS2812B_Set_Colour(0, 255, 0, 0);
+ * ws2812b_set_colour(0, 255, 0, 0);
  *
  * // Set the second LED to green.
- * WS2812B_Set_Colour(1, 0, 255, 0);
+ * ws2812b_set_colour(1, 0, 255, 0);
  * @endcode
  */
 void ws2812b_set_colour(uint8_t index, uint8_t r, uint8_t g, uint8_t b);
