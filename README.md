@@ -133,6 +133,7 @@ scheduler task period and module configuration respectively.
 
 | STM32L432KC | Peripheral              | Config                           | Connection                        | Notes                                           |
 |-------------|-------------------------|----------------------------------|-----------------------------------|-------------------------------------------------|
+| PH3         | `BOOT0`                 |                                  |                                   |                                                 |
 | PA14        | `SYS_JTCK-SWCLK`        |                                  | TC2050 SWD Pin 4: `SWCLK`         |                                                 |
 | PA13        | `SYS_JTMS-SWDIO`        |                                  | TC2050 SWD Pin 2: `SWDIO`         |                                                 |
 |             | `TIM2_CH1`              | PWM no output                    | Scheduling                        | Scheduler, BNO086 SH2 and BMP390 BMP3 timer.    |
